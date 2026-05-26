@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로또 번호 생성기</title>
+  <meta name="description" content="1~45 사이 로또 번호를 랜덤으로 생성하고 당첨번호를 분석하는 PWA 앱">
+  <meta name="theme-color" content="#c8a84b">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="로또 생성기">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@300;400;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-deep: #04050f;
+      --bg-card: #0b0d1e;
+      --bg-glass: rgba(255,255,255,0.04);
+      --border-glow: rgba(255,255,255,0.08);
+      --text-primary: #f0f2ff;
+      --text-muted: #6b7280;
+      --accent: #c8a84b;
+      --accent-glow: rgba(200,168,75,0.3);
+
+      /* Ball Colors */
+      --c1: #f9c23c;   /* 1-10  노랑 */
+      --c2: #3b82f6;   /* 11-20 파랑 */
+      --c3: #ef4444;   /* 21-30 빨강 */
+      --c4: #9ca3af;   /* 31-40 회색 */
+      --c5: #22c55e;   /* 41-45 초록 */
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      font-family: 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background ── */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .bg-layer::before {
+      content: '';
+      position: absolute;
+      width: 800px; height: 800px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(200,168,75,0.06) 0%, transparent 70%);
+      top: -200px; left: 50%;
+      transform: translateX(-50%);
+      animation: breathe 8s ease-in-out infinite;
+    }
+    .bg-layer::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 80%, rgba(59,130,246,0.04) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(239,68,68,0.04) 0%, transparent 50%);
+    }
+    @keyframes breathe {
+      0%,100% { transform: translateX(-50%) scale(1); opacity: 0.6; }
+      50% { transform: translateX(-50%) scale(1.15); opacity: 1; }
+    }
+
+    /* ── Stars ── */
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .star {
+      position: absolute;
+      width: 2px; height: 2px;
+      background: #fff;
+      border-radius: 50%;
+      animation: twinkle var(--dur) ease-in-out infinite;
+      animation-delay: var(--delay);
+    }
+    @keyframes twinkle {
+      0%,100% { opacity: 0.1; transform: scale(1); }
+      50% { opacity: 0.8; transform: scale(1.5); }
+    }
+
+    /* ── Layout ── */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(200,168,75,0.1);
+      border: 1px solid rgba(200,168,75,0.3);
+      border-radius: 100px;
+      padding: 6px 16px;
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-family: 'Orbitron', monospace;
+      margin-bottom: 20px;
+    }
+    .header-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+    h1 {
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: clamp(2.4rem, 6vw, 3.8rem);
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #f0f2ff 0%, #c8a84b 60%, #f9c23c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 300;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-glow);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(200,168,75,0.5), transparent);
+    }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .count-section {
+      flex: 1;
+      min-width: 200px;
+    }
+    .count-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .count-picker {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .count-btn {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-glow);
+      background: var(--bg-glass);
+      color: var(--text-muted);
+      font-family: 'Orbitron', monospace;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .count-btn:hover {
+      border-color: rgba(200,168,75,0.4);
+      color: var(--accent);
+      background: rgba(200,168,75,0.08);
+    }
+    .count-btn.active {
+      border-color: var(--accent);
+      background: rgba(200,168,75,0.15);
+      color: var(--accent);
+      box-shadow: 0 0 16px rgba(200,168,75,0.2);
+    }
+
+    /* ── Generate Button ── */
+    .btn-generate {
+      flex: 0 0 auto;
+      position: relative;
+      padding: 16px 36px;
+      border: none;
+      border-radius: 14px;
+      font-family: 'Black Han Sans', sans-serif;
+      font-size: 18px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      overflow: hidden;
+      background: linear-gradient(135deg, #c8a84b, #f9c23c, #c8a84b);
+      background-size: 200% 200%;
+      color: #000;
+      transition: all 0.3s;
+      box-shadow: 0 4px 24px rgba(200,168,75,0.3);
+    }
+    .btn-generate::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 30%, rgba(255,255,255,0.3) 50%, transparent 70%);
+      transform: translateX(-200%);
+      transition: transform 0.5s;
+    }
+    .btn-generate:hover::before { transform: translateX(200%); }
+    .btn-generate:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(200,168,75,0.5);
+      background-position: right center;
+    }
+    .btn-generate:active { transform: translateY(0); }
+    .btn-generate.spinning .btn-text { opacity: 0; }
+    .btn-generate .btn-loader {
+      position: absolute;
+      inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .btn-generate.spinning .btn-loader { opacity: 1; }
+    .loader-ring {
+      width: 24px; height: 24px;
+      border: 3px solid rgba(0,0,0,0.2);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results ── */
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .results-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+    .results-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .results-count {
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      color: var(--accent);
+    }
+
+    /* ── Save Button (results header) ── */
+    .btn-save-result {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(200,168,75,0.35);
+      background: rgba(200,168,75,0.08);
+      color: var(--accent);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-save-result:hover {
+      background: rgba(200,168,75,0.18);
+      border-color: rgba(200,168,75,0.6);
+      box-shadow: 0 0 12px rgba(200,168,75,0.2);
+    }
+    .btn-save-result:active { transform: scale(0.97); }
+    .btn-save-result svg { flex-shrink: 0; }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      animation: slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    .result-row:last-child { border-bottom: none; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.97); }
+      to   { opacity: 1; transform: none; }
+    }
+    .row-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      width: 20px;
+      flex-shrink: 0;
+    }
+    .balls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+
+    /* ── Share Button (per row) ── */
+    .btn-share {
+      flex-shrink: 0;
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.04);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .btn-share:hover {
+      border-color: rgba(99,179,237,0.5);
+      color: #63b3ed;
+      background: rgba(99,179,237,0.08);
+    }
+    .btn-share:active { transform: scale(0.93); }
+
+    /* ── Ball ── */
+    .ball {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Orbitron', monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      position: relative;
+      flex-shrink: 0;
+      animation: ballPop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    .ball::before {
+      content: '';
+      position: absolute;
+      top: 6px; left: 10px;
+      width: 14px; height: 8px;
+      background: rgba(255,255,255,0.35);
+      border-radius: 50%;
+      transform: rotate(-30deg);
+      filter: blur(1px);
+    }
+    .ball::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      background: inherit;
+      filter: blur(8px);
+      opacity: 0.4;
+      z-index: -1;
+    }
+    @keyframes ballPop {
+      from { opacity: 0; transform: scale(0.3) rotate(-20deg); }
+      to   { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    .ball.y { background: radial-gradient(circle at 35% 35%, #fde68a, #f59e0b, #d97706); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+    .ball.b { background: radial-gradient(circle at 35% 35%, #93c5fd, #3b82f6, #1d4ed8); }
+    .ball.r { background: radial-gradient(circle at 35% 35%, #fca5a5, #ef4444, #b91c1c); }
+    .ball.g { background: radial-gradient(circle at 35% 35%, #d1d5db, #9ca3af, #4b5563); }
+    .ball.n { background: radial-gradient(circle at 35% 35%, #86efac, #22c55e, #15803d); }
+
+    /* ── Empty State ── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+    }
+    .empty-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.3;
+    }
+    .empty-text {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+    .legend-dot.y { background: #f59e0b; }
+    .legend-dot.b { background: #3b82f6; }
+    .legend-dot.r { background: #ef4444; }
+    .legend-dot.g { background: #9ca3af; }
+    .legend-dot.n { background: #22c55e; }
+
+    /* ── History ── */
+    .history-section { margin-top: 24px; }
+    .history-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 12px 0;
+      transition: color 0.2s;
+    }
+    .history-toggle:hover { color: var(--text-primary); }
+    .history-toggle .toggle-icon {
+      transition: transform 0.3s;
+      font-family: monospace;
+      font-size: 16px;
+    }
+    .history-toggle.open .toggle-icon { transform: rotate(180deg); }
+    .history-list {
+      display: none;
+      margin-top: 8px;
+    }
+    .history-list.open { display: block; }
+    .history-item {
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.04);
+      margin-bottom: 8px;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .history-time {
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    .history-label {
+      font-size: 10px;
+      color: var(--accent);
+      background: rgba(200,168,75,0.1);
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+    .history-balls {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .mini-ball {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .mini-ball::before {
+      content: '';
+      position: absolute;
+      top: 4px; left: 7px;
+      width: 8px; height: 5px;
+      background: rgba(255,255,255,0.35);
+      border-radius: 50%;
+      transform: rotate(-30deg);
+    }
+    .mini-ball.y { background: radial-gradient(circle at 35% 35%, #fde68a, #f59e0b, #d97706); }
+    .mini-ball.b { background: radial-gradient(circle at 35% 35%, #93c5fd, #3b82f6, #1d4ed8); }
+    .mini-ball.r { background: radial-gradient(circle at 35% 35%, #fca5a5, #ef4444, #b91c1c); }
+    .mini-ball.g { background: radial-gradient(circle at 35% 35%, #d1d5db, #9ca3af, #4b5563); }
+    .mini-ball.n { background: radial-gradient(circle at 35% 35%, #86efac, #22c55e, #15803d); }
+
+    .history-row {
+      margin-bottom: 6px;
+    }
+
+    /* ── Clear history button ── */
+    .btn-clear {
+      display: block;
+      margin: 12px auto 0;
+      background: none;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 12px;
+      padding: 8px 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-clear:hover {
+      border-color: rgba(239,68,68,0.4);
+      color: #ef4444;
+      background: rgba(239,68,68,0.05);
+    }
+
+    /* ── Saved Section ── */
+    .saved-section { margin-top: 0; }
+    .saved-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      padding: 12px 0;
+      transition: color 0.2s;
+    }
+    .saved-toggle:hover { color: var(--text-primary); }
+    .saved-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .saved-badge {
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      color: var(--accent);
+      background: rgba(200,168,75,0.12);
+      border: 1px solid rgba(200,168,75,0.25);
+      border-radius: 100px;
+      padding: 1px 8px;
+      min-width: 22px;
+      text-align: center;
+    }
+    .saved-toggle .toggle-icon {
+      transition: transform 0.3s;
+      font-family: monospace;
+      font-size: 16px;
+    }
+    .saved-toggle.open .toggle-icon { transform: rotate(180deg); }
+    .saved-list {
+      display: none;
+      margin-top: 8px;
+    }
+    .saved-list.open { display: block; }
+
+    .saved-item {
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(200,168,75,0.04);
+      border: 1px solid rgba(200,168,75,0.12);
+      margin-bottom: 10px;
+      animation: fadeIn 0.3s ease;
+    }
+    .saved-item-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .saved-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .saved-item-time {
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    .saved-item-label {
+      font-size: 10px;
+      color: var(--accent);
+      background: rgba(200,168,75,0.1);
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+    .btn-delete-saved {
+      width: 26px; height: 26px;
+      border-radius: 6px;
+      border: 1px solid rgba(239,68,68,0.2);
+      background: rgba(239,68,68,0.05);
+      color: rgba(239,68,68,0.5);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+    .btn-delete-saved:hover {
+      border-color: rgba(239,68,68,0.5);
+      color: #ef4444;
+      background: rgba(239,68,68,0.1);
+    }
+    .saved-rows { display: flex; flex-direction: column; gap: 6px; }
+    .saved-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .saved-row-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 9px;
+      color: var(--text-muted);
+      width: 16px;
+      flex-shrink: 0;
+    }
+
+    .saved-empty {
+      padding: 16px 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .btn-clear-saved {
+      display: block;
+      margin: 12px auto 0;
+      background: none;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 12px;
+      padding: 8px 20px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-clear-saved:hover {
+      border-color: rgba(239,68,68,0.4);
+      color: #ef4444;
+      background: rgba(239,68,68,0.05);
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15,17,35,0.95);
+      border: 1px solid rgba(200,168,75,0.3);
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 13px;
+      color: var(--text-primary);
+      backdrop-filter: blur(12px);
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      white-space: nowrap;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Nav ── */
+    .nav-bar {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 32px;
+    }
+    .nav-pills {
+      display: inline-flex;
+      gap: 4px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border-glow);
+      border-radius: 100px;
+      padding: 4px;
+    }
+    .nav-pill {
+      text-decoration: none;
+      padding: 8px 22px;
+      border-radius: 100px;
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .nav-pill:hover {
+      color: var(--text-primary);
+      background: rgba(255,255,255,0.05);
+    }
+    .nav-pill.active {
+      background: rgba(200,168,75,0.15);
+      color: var(--accent);
+      border: 1px solid rgba(200,168,75,0.3);
+    }
+
+    /* ── App Share Button ── */
+    .btn-app-share {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 100px;
+      border: 1px solid rgba(200,168,75,0.3);
+      background: rgba(200,168,75,0.07);
+      color: var(--accent);
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.25s;
+      margin: 0 auto;
+    }
+    .btn-app-share:hover {
+      background: rgba(200,168,75,0.16);
+      border-color: rgba(200,168,75,0.55);
+      box-shadow: 0 0 18px rgba(200,168,75,0.2);
+      transform: translateY(-1px);
+    }
+    .btn-app-share:active { transform: scale(0.97); }
+    .share-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--text-muted);
+      font-size: 12px;
+      opacity: 0.5;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 500px) {
+      .card { padding: 20px; }
+      .ball { width: 40px; height: 40px; font-size: 12px; }
+      .mini-ball { width: 28px; height: 28px; font-size: 9px; }
+      .balls { gap: 6px; }
+      .controls { flex-direction: column; align-items: stretch; }
+      .btn-generate { text-align: center; }
+      .btn-share { width: 30px; height: 30px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+<div class="bg-layer"></div>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+  <!-- Nav -->
+  <nav class="nav-bar">
+    <div class="nav-pills">
+      <a href="index.html" class="nav-pill active">번호 생성기</a>
+      <a href="dashboard.html" class="nav-pill">당첨 대시보드</a>
+    </div>
+  </nav>
+
+  <!-- App Share -->
+  <div class="share-wrap">
+    <button class="btn-app-share" onclick="shareApp()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      이 앱 공유하기
+    </button>
+  </div>
+
+  <header>
+    <div class="header-badge">LOTTO GENERATOR</div>
+    <h1>로또 번호 생성기</h1>
+    <p class="subtitle">1 ~ 45 사이 6개의 번호를 랜덤으로 생성합니다</p>
+  </header>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot y"></div>1–10</div>
+    <div class="legend-item"><div class="legend-dot b"></div>11–20</div>
+    <div class="legend-item"><div class="legend-dot r"></div>21–30</div>
+    <div class="legend-item"><div class="legend-dot g"></div>31–40</div>
+    <div class="legend-item"><div class="legend-dot n"></div>41–45</div>
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <div class="count-section">
+        <span class="count-label">조합 수 선택</span>
+        <div class="count-picker" id="countPicker"></div>
+      </div>
+      <button class="btn-generate" id="btnGenerate" onclick="generate()">
+        <span class="btn-text">번호 생성</span>
+        <div class="btn-loader"><div class="loader-ring"></div></div>
+      </button>
+    </div>
+
+    <div class="results-header" id="resultsHeader" style="display:none">
+      <span class="results-title">생성된 번호</span>
+      <div class="results-actions">
+        <span class="results-count" id="resultsCount"></span>
+        <button class="btn-save-result" id="btnSaveResult" onclick="saveCurrentResult()">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          저장
+        </button>
+      </div>
+    </div>
+
+    <div id="resultsList"></div>
+
+    <div class="empty-state" id="emptyState">
+      <div class="empty-icon">🎱</div>
+      <div class="empty-text">위의 버튼을 눌러<br>행운의 번호를 뽑아보세요!</div>
+    </div>
+  </div>
+
+  <!-- 저장된 번호 섹션 -->
+  <div class="card saved-section">
+    <button class="saved-toggle" id="savedToggle" onclick="toggleSaved()">
+      <div class="saved-toggle-left">
+        <span>저장된 번호</span>
+        <span class="saved-badge" id="savedBadge">0</span>
+      </div>
+      <span class="toggle-icon">▼</span>
+    </button>
+    <div class="saved-list" id="savedList">
+      <p class="saved-empty" id="savedEmpty">저장된 번호가 없습니다.<br>번호를 생성한 후 '저장' 버튼을 눌러보세요.</p>
+    </div>
+  </div>
+
+  <div class="card history-section">
+    <button class="history-toggle" id="historyToggle" onclick="toggleHistory()">
+      <span>생성 기록</span>
+      <span class="toggle-icon">▼</span>
+    </button>
+    <div class="history-list" id="historyList">
+      <p class="empty-text" id="historyEmpty" style="padding:16px 0;font-size:13px;color:#6b7280">아직 기록이 없습니다.</p>
+    </div>
+  </div>
+</div>
+
+<footer>번호는 완전한 랜덤으로 생성됩니다 · 당첨을 보장하지 않습니다</footer>
+
+<script>
+  /* ── Stars ── */
+  (function() {
+    const container = document.getElementById('stars');
+    for (let i = 0; i < 80; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.style.cssText = `
+        left:${Math.random()*100}%;
+        top:${Math.random()*100}%;
+        --dur:${2+Math.random()*4}s;
+        --delay:${Math.random()*4}s;
+        width:${Math.random()<0.3?3:2}px;
+        height:${Math.random()<0.3?3:2}px;
+        opacity:${0.1+Math.random()*0.4};
+      `;
+      container.appendChild(s);
+    }
+  })();
+
+  /* ── State ── */
+  let selectedCount = 1;
+  const history = [];
+  let currentResult = null; // 현재 생성된 결과
+
+  /* ── Toast ── */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  /* ── Count Picker ── */
+  const picker = document.getElementById('countPicker');
+  for (let i = 1; i <= 10; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'count-btn' + (i === 1 ? ' active' : '');
+    btn.textContent = i;
+    btn.setAttribute('data-n', i);
+    btn.onclick = function() {
+      selectedCount = i;
+      document.querySelectorAll('.count-btn').forEach(b => b.classList.toggle('active', b===btn));
+    };
+    picker.appendChild(btn);
+  }
+
+  /* ── Ball color ── */
+  function ballClass(n) {
+    if (n <= 10) return 'y';
+    if (n <= 20) return 'b';
+    if (n <= 30) return 'r';
+    if (n <= 40) return 'g';
+    return 'n';
+  }
+
+  /* ── Pick 6 unique from 1-45 ── */
+  function pickNumbers() {
+    const pool = Array.from({length: 45}, (_, i) => i + 1);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 6).sort((a, b) => a - b);
+  }
+
+  /* ── Create ball element ── */
+  function makeBall(n, size, delay) {
+    size = size || 'normal';
+    delay = delay || 0;
+    const el = document.createElement('div');
+    el.className = (size === 'mini' ? 'mini-ball ' : 'ball ') + ballClass(n);
+    el.textContent = n;
+    if (size === 'normal') {
+      el.style.animationDelay = delay + 'ms';
+    }
+    return el;
+  }
+
+  /* ── Format numbers as text ── */
+  function numsToText(nums) {
+    return nums.join(', ');
+  }
+
+  /* ── Share a single combination ── */
+  function shareRow(nums, rowIndex) {
+    const text = '🍀 로또 번호 ' + (rowIndex + 1) + '조합: ' + numsToText(nums) + '\n#로또 #행운의번호';
+    if (navigator.share) {
+      navigator.share({ title: '로또 번호', text: text })
+        .catch(function() {}); // 사용자가 취소한 경우 무시
+    } else {
+      navigator.clipboard.writeText(text).then(function() {
+        showToast('클립보드에 복사되었습니다!');
+      }).catch(function() {
+        // fallback: execCommand
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('클립보드에 복사되었습니다!');
+      });
+    }
+  }
+
+  /* ── Generate ── */
+  function generate() {
+    const btn = document.getElementById('btnGenerate');
+    btn.classList.add('spinning');
+    btn.disabled = true;
+
+    setTimeout(function() {
+      btn.classList.remove('spinning');
+      btn.disabled = false;
+
+      const list = document.getElementById('resultsList');
+      const emptyState = document.getElementById('emptyState');
+      const resultsHeader = document.getElementById('resultsHeader');
+      const resultsCount = document.getElementById('resultsCount');
+
+      list.innerHTML = '';
+      emptyState.style.display = 'none';
+      resultsHeader.style.display = 'flex';
+      resultsCount.textContent = selectedCount + '개 조합';
+
+      const generated = [];
+      for (let i = 0; i < selectedCount; i++) {
+        const nums = pickNumbers();
+        generated.push(nums);
+
+        const row = document.createElement('div');
+        row.className = 'result-row';
+        row.style.animationDelay = (i * 80) + 'ms';
+
+        const rowNum = document.createElement('div');
+        rowNum.className = 'row-num';
+        rowNum.textContent = (i + 1);
+
+        const balls = document.createElement('div');
+        balls.className = 'balls';
+        nums.forEach(function(n, idx) {
+          balls.appendChild(makeBall(n, 'normal', i * 80 + idx * 60));
+        });
+
+        // 공유 버튼
+        const shareBtn = document.createElement('button');
+        shareBtn.className = 'btn-share';
+        shareBtn.title = '공유';
+        shareBtn.setAttribute('aria-label', '공유');
+        shareBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+        (function(capturedNums, capturedIdx) {
+          shareBtn.onclick = function() { shareRow(capturedNums, capturedIdx); };
+        })(nums, i);
+
+        row.appendChild(rowNum);
+        row.appendChild(balls);
+        row.appendChild(shareBtn);
+        list.appendChild(row);
+      }
+
+      currentResult = generated;
+      addHistory(generated);
+    }, 600);
+  }
+
+  /* ── Save current result to localStorage ── */
+  function saveCurrentResult() {
+    if (!currentResult) return;
+    const saved = getSaved();
+    const now = new Date();
+    const timeStr = now.toLocaleString('ko-KR', {
+      month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false
+    });
+    const entry = {
+      id: Date.now(),
+      time: timeStr,
+      rows: currentResult
+    };
+    saved.unshift(entry);
+    // 최대 50개 유지
+    if (saved.length > 50) saved.length = 50;
+    setSaved(saved);
+    renderSaved();
+    updateSavedBadge();
+    showToast('번호가 저장되었습니다!');
+  }
+
+  /* ── localStorage helpers ── */
+  function getSaved() {
+    try {
+      return JSON.parse(localStorage.getItem('lotto_saved') || '[]');
+    } catch(e) { return []; }
+  }
+  function setSaved(arr) {
+    try { localStorage.setItem('lotto_saved', JSON.stringify(arr)); } catch(e) {}
+  }
+
+  /* ── Saved badge ── */
+  function updateSavedBadge() {
+    const saved = getSaved();
+    document.getElementById('savedBadge').textContent = saved.length;
+  }
+
+  /* ── Delete a single saved entry ── */
+  function deleteSaved(id) {
+    const saved = getSaved().filter(function(e) { return e.id !== id; });
+    setSaved(saved);
+    renderSaved();
+    updateSavedBadge();
+    showToast('삭제되었습니다.');
+  }
+
+  /* ── Clear all saved ── */
+  function clearAllSaved() {
+    setSaved([]);
+    renderSaved();
+    updateSavedBadge();
+    showToast('저장된 번호를 모두 삭제했습니다.');
+  }
+
+  /* ── Render saved section ── */
+  function renderSaved() {
+    const container = document.getElementById('savedList');
+    const emptyEl = document.getElementById('savedEmpty');
+    const saved = getSaved();
+
+    // 기존 항목 제거 (emptyEl, 항목들, clear 버튼)
+    container.querySelectorAll('.saved-item, .btn-clear-saved').forEach(function(e) { e.remove(); });
+
+    if (saved.length === 0) {
+      emptyEl.style.display = 'block';
+      return;
+    }
+    emptyEl.style.display = 'none';
+
+    saved.forEach(function(entry) {
+      const item = document.createElement('div');
+      item.className = 'saved-item';
+
+      // header
+      const header = document.createElement('div');
+      header.className = 'saved-item-header';
+
+      const meta = document.createElement('div');
+      meta.className = 'saved-item-meta';
+      meta.innerHTML = '<span class="saved-item-time">' + entry.time + '</span>' +
+        '<span class="saved-item-label">' + entry.rows.length + '개 조합</span>';
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-delete-saved';
+      delBtn.title = '삭제';
+      delBtn.setAttribute('aria-label', '삭제');
+      delBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
+      (function(capturedId) {
+        delBtn.onclick = function() { deleteSaved(capturedId); };
+      })(entry.id);
+
+      header.appendChild(meta);
+      header.appendChild(delBtn);
+      item.appendChild(header);
+
+      // rows
+      const rowsEl = document.createElement('div');
+      rowsEl.className = 'saved-rows';
+      entry.rows.forEach(function(nums, idx) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'saved-row';
+
+        const numEl = document.createElement('div');
+        numEl.className = 'saved-row-num';
+        numEl.textContent = (idx + 1);
+
+        const ballsEl = document.createElement('div');
+        ballsEl.className = 'history-balls';
+        nums.forEach(function(n) { ballsEl.appendChild(makeBall(n, 'mini')); });
+
+        rowEl.appendChild(numEl);
+        rowEl.appendChild(ballsEl);
+        rowsEl.appendChild(rowEl);
+      });
+      item.appendChild(rowsEl);
+      container.appendChild(item);
+    });
+
+    const clearBtn = document.createElement('button');
+    clearBtn.className = 'btn-clear-saved';
+    clearBtn.textContent = '전체 삭제';
+    clearBtn.onclick = clearAllSaved;
+    container.appendChild(clearBtn);
+  }
+
+  function toggleSaved() {
+    const toggle = document.getElementById('savedToggle');
+    const list = document.getElementById('savedList');
+    toggle.classList.toggle('open');
+    list.classList.toggle('open');
+  }
+
+  /* ── History ── */
+  function addHistory(generated) {
+    const now = new Date();
+    const timeStr = now.toLocaleString('ko-KR', {
+      month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false
+    });
+    history.unshift({ time: timeStr, rows: generated });
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const container = document.getElementById('historyList');
+    const empty = document.getElementById('historyEmpty');
+
+    if (history.length === 0) {
+      empty.style.display = 'block';
+      const existing = container.querySelectorAll('.history-item');
+      existing.forEach(function(e) { e.remove(); });
+      const clearBtn = container.querySelector('.btn-clear');
+      if (clearBtn) clearBtn.remove();
+      return;
+    }
+
+    empty.style.display = 'none';
+    container.querySelectorAll('.history-item, .btn-clear').forEach(function(e) { e.remove(); });
+
+    history.slice(0, 20).forEach(function(entry) {
+      const item = document.createElement('div');
+      item.className = 'history-item';
+
+      const meta = document.createElement('div');
+      meta.className = 'history-meta';
+      meta.innerHTML = '<span class="history-time">' + entry.time + '</span><span class="history-label">' + entry.rows.length + '개 조합</span>';
+      item.appendChild(meta);
+
+      entry.rows.forEach(function(nums, idx) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'history-row';
+        const ballsEl = document.createElement('div');
+        ballsEl.className = 'history-balls';
+        nums.forEach(function(n) { ballsEl.appendChild(makeBall(n, 'mini')); });
+        rowEl.appendChild(ballsEl);
+        item.appendChild(rowEl);
+      });
+
+      container.appendChild(item);
+    });
+
+    const clearBtn = document.createElement('button');
+    clearBtn.className = 'btn-clear';
+    clearBtn.textContent = '기록 삭제';
+    clearBtn.onclick = clearHistory;
+    container.appendChild(clearBtn);
+  }
+
+  function clearHistory() {
+    history.length = 0;
+    renderHistory();
+  }
+
+  function toggleHistory() {
+    const toggle = document.getElementById('historyToggle');
+    const list = document.getElementById('historyList');
+    toggle.classList.toggle('open');
+    list.classList.toggle('open');
+  }
+
+  /* ── Keyboard shortcut ── */
+  document.addEventListener('keydown', function(e) {
+    if ((e.key === 'Enter' || e.key === ' ') && document.activeElement.tagName !== 'BUTTON') {
+      e.preventDefault();
+      generate();
+    }
+  });
+
+  /* ── App Share ── */
+  function shareApp() {
+    const shareData = {
+      title: '로또 번호 생성기',
+      text: '행운의 로또 번호를 랜덤으로 뽑아보세요! 🍀',
+      url: location.href.split('?')[0]
+    };
+    if (navigator.share) {
+      navigator.share(shareData).catch(function() {});
+    } else {
+      navigator.clipboard.writeText(shareData.url).then(function() {
+        showToast('앱 주소가 클립보드에 복사되었습니다!');
+      }).catch(function() {
+        const ta = document.createElement('textarea');
+        ta.value = shareData.url;
+        ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('앱 주소가 클립보드에 복사되었습니다!');
+      });
+    }
+  }
+
+  /* ── Service Worker Registration ── */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./service-worker.js')
+        .catch(function(err) { console.warn('SW registration failed:', err); });
+    });
+  }
+
+  /* ── Init ── */
+  updateSavedBadge();
+  renderSaved();
+</script>
+</body>
+</html>

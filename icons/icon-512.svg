@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#1a1c35"/>
+      <stop offset="100%" stop-color="#04050f"/>
+    </radialGradient>
+    <radialGradient id="ballY" cx="35%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </radialGradient>
+    <radialGradient id="ballB" cx="35%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#93c5fd"/>
+      <stop offset="50%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </radialGradient>
+    <radialGradient id="ballR" cx="35%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#fca5a5"/>
+      <stop offset="50%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#b91c1c"/>
+    </radialGradient>
+    <radialGradient id="ballG" cx="35%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#d1d5db"/>
+      <stop offset="50%" stop-color="#9ca3af"/>
+      <stop offset="100%" stop-color="#4b5563"/>
+    </radialGradient>
+    <radialGradient id="ballN" cx="35%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#86efac"/>
+      <stop offset="50%" stop-color="#22c55e"/>
+      <stop offset="100%" stop-color="#15803d"/>
+    </radialGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowSm">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="512" height="512" rx="100" fill="url(#bg)"/>
+
+  <!-- Decorative outer ring -->
+  <circle cx="256" cy="256" r="230" fill="none" stroke="rgba(200,168,75,0.12)" stroke-width="2"/>
+  <circle cx="256" cy="256" r="215" fill="none" stroke="rgba(200,168,75,0.06)" stroke-width="1"/>
+
+  <!-- Star dots -->
+  <circle cx="80" cy="90" r="3" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="430" cy="80" r="2" fill="rgba(255,255,255,0.25)"/>
+  <circle cx="60" cy="420" r="2" fill="rgba(255,255,255,0.2)"/>
+  <circle cx="450" cy="430" r="3" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="460" cy="260" r="2" fill="rgba(200,168,75,0.4)"/>
+  <circle cx="52" cy="260" r="2" fill="rgba(200,168,75,0.4)"/>
+
+  <!-- Main big ball (yellow) center -->
+  <circle cx="256" cy="240" r="130" fill="url(#ballY)" filter="url(#glow)"/>
+  <ellipse cx="215" cy="185" rx="36" ry="22" fill="rgba(255,255,255,0.35)" transform="rotate(-25,215,185)"/>
+  <text x="256" y="255" text-anchor="middle" dominant-baseline="middle" font-family="Arial Black, sans-serif" font-size="88" font-weight="900" fill="white">45</text>
+
+  <!-- Blue ball top-right -->
+  <circle cx="400" cy="118" r="58" fill="url(#ballB)" filter="url(#glowSm)"/>
+  <ellipse cx="381" cy="98" rx="16" ry="10" fill="rgba(255,255,255,0.35)" transform="rotate(-25,381,98)"/>
+  <text x="400" y="121" text-anchor="middle" dominant-baseline="middle" font-family="Arial Black, sans-serif" font-size="34" font-weight="900" fill="white">7</text>
+
+  <!-- Red ball bottom-left -->
+  <circle cx="112" cy="394" r="58" fill="url(#ballR)" filter="url(#glowSm)"/>
+  <ellipse cx="93" cy="374" rx="16" ry="10" fill="rgba(255,255,255,0.35)" transform="rotate(-25,93,374)"/>
+  <text x="112" y="397" text-anchor="middle" dominant-baseline="middle" font-family="Arial Black, sans-serif" font-size="30" font-weight="900" fill="white">23</text>
+
+  <!-- Green ball bottom-right -->
+  <circle cx="400" cy="394" r="50" fill="url(#ballN)" filter="url(#glowSm)"/>
+  <ellipse cx="383" cy="376" rx="13" ry="8" fill="rgba(255,255,255,0.35)" transform="rotate(-25,383,376)"/>
+  <text x="400" y="397" text-anchor="middle" dominant-baseline="middle" font-family="Arial Black, sans-serif" font-size="26" font-weight="900" fill="white">41</text>
+
+  <!-- Gray ball top-left -->
+  <circle cx="112" cy="118" r="50" fill="url(#ballG)" filter="url(#glowSm)"/>
+  <ellipse cx="96" cy="101" rx="13" ry="8" fill="rgba(255,255,255,0.35)" transform="rotate(-25,96,101)"/>
+  <text x="112" y="121" text-anchor="middle" dominant-baseline="middle" font-family="Arial Black, sans-serif" font-size="30" font-weight="900" fill="white">34</text>
+
+  <!-- Gold accent glow under main ball -->
+  <ellipse cx="256" cy="380" rx="90" ry="12" fill="rgba(200,168,75,0.12)"/>
+</svg>

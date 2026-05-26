@@ -1,0 +1,43 @@
+{
+  "name": "로또 생성기",
+  "short_name": "로또",
+  "description": "로또 번호 생성 및 당첨번호 대시보드 앱",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#04050f",
+  "theme_color": "#c8a84b",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "번호 생성기",
+      "short_name": "생성기",
+      "description": "로또 번호를 랜덤으로 생성합니다",
+      "url": "./index.html",
+      "icons": [{ "src": "./icons/icon-192.svg", "sizes": "192x192" }]
+    },
+    {
+      "name": "당첨 대시보드",
+      "short_name": "대시보드",
+      "description": "최근 100회차 당첨번호 분석",
+      "url": "./dashboard.html",
+      "icons": [{ "src": "./icons/icon-192.svg", "sizes": "192x192" }]
+    }
+  ],
+  "categories": ["games", "utilities"],
+  "screenshots": []
+}
